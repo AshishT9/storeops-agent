@@ -1,0 +1,315 @@
+openapi: 3.1.0
+info:
+  title: StoreOps Agent
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - health
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+  /chat:
+    post:
+      tags:
+      - chat
+      summary: Chat
+      operationId: chat_chat_post
+      parameters:
+      - name: authorization
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Authorization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Bad Gateway
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /refunds/pending:
+    get:
+      tags:
+      - refunds
+      summary: List Pending
+      operationId: list_pending_refunds_pending_get
+      parameters:
+      - name: x-staff-token
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Staff-Token
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PendingRefund'
+                title: Response List Pending Refunds Pending Get
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /refunds/{refund_id}/review:
+    post:
+      tags:
+      - refunds
+      summary: Review
+      operationId: review_refunds__refund_id__review_post
+      parameters:
+      - name: refund_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Refund Id
+      - name: x-staff-token
+        in: header
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: X-Staff-Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResponse'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Unauthorized
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Conflict
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ChatRequest:
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Message
+        session_id:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Session Id
+      type: object
+      required:
+      - message
+      title: ChatRequest
+    ChatResponse:
+      properties:
+        session_id:
+          type: string
+          title: Session Id
+        reply:
+          type: string
+          title: Reply
+        tools_used:
+          items:
+            type: string
+          type: array
+          title: Tools Used
+      type: object
+      required:
+      - session_id
+      - reply
+      - tools_used
+      title: ChatResponse
+    ErrorResponse:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        correlation_id:
+          type: string
+          title: Correlation Id
+      type: object
+      required:
+      - code
+      - message
+      - correlation_id
+      title: ErrorResponse
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    PendingRefund:
+      properties:
+        id:
+          type: integer
+          title: Id
+        order_id:
+          type: string
+          title: Order Id
+        customer_id:
+          type: string
+          title: Customer Id
+        amount_paise:
+          type: integer
+          title: Amount Paise
+        reason:
+          type: string
+          title: Reason
+        created_on:
+          type: string
+          format: date
+          title: Created On
+      type: object
+      required:
+      - id
+      - order_id
+      - customer_id
+      - amount_paise
+      - reason
+      - created_on
+      title: PendingRefund
+    RefundStatus:
+      type: string
+      enum:
+      - approved
+      - pending
+      - denied
+      title: RefundStatus
+    ReviewRequest:
+      properties:
+        approve:
+          type: boolean
+          title: Approve
+        reviewer:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Reviewer
+      type: object
+      required:
+      - approve
+      - reviewer
+      title: ReviewRequest
+    ReviewResponse:
+      properties:
+        status:
+          $ref: '#/components/schemas/RefundStatus'
+      type: object
+      required:
+      - status
+      title: ReviewResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

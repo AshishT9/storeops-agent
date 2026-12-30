@@ -1,0 +1,48 @@
+[project]
+name = "storeops-agent"
+version = "0.1.0"
+description = "A Google ADK support agent whose refund limits hold even if the model is compromised"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi==0.170.8",
+    "google-adk==2.17.1",
+    "pydantic==2.14.4",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "pyyaml==6.0.5",
+    "ruff==0.17.8",
+    "types-pyyaml==6.0.12.20261230",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "T20", "PL", "C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]
+"evals/**" = ["T201", "PLR2004"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers"

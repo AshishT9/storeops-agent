@@ -1,0 +1,32 @@
+# Builds, pushes and deploys. Terraform in infra/app creates the service first.
+substitutions:
+  _REGION: asia-south1
+  _REPOSITORY: apps
+  _SERVICE: storeops-agent
+options:
+  logging: CLOUD_LOGGING_ONLY
+steps:
+  - id: test
+    name: python:3.12-slim-bookworm
+    entrypoint: sh
+    args:
+      - -c
+      - |
+        pip install --quiet uv==0.11.32 && uv sync --frozen
+        uv run ruff check . && uv run ruff format --check . && uv run mypy src \
+          && uv run pytest --cov=src --cov-fail-under=85
+  - id: build-image
+    name: gcr.io/cloud-builders/docker
+    args: [build, -t, "$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE:$BUILD_ID", .]
+  - id: push-image
+    name: gcr.io/cloud-builders/docker
+    args: [push, "$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE:$BUILD_ID"]
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image=$_REGION-docker.pkg.dev/$PROJECT_ID/$_REPOSITORY/$_SERVICE:$BUILD_ID
+      - --region=$_REGION

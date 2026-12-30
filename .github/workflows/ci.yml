@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install
+        run: pipx install uv==0.11.32 && uv sync --frozen
+      - name: lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: typecheck
+        run: uv run mypy src
+      - name: test
+        run: uv run pytest --cov=src --cov-report=term-missing --cov-fail-under=85
+      - name: run-evals
+        run: uv run python -m evals.hostile_model
+      - name: build-image
+        run: docker build -t storeops-agent .
+      - name: health-check
+        run: |
+          docker run -d --name app -p 8080:8080 -e SESSION_SECRET=$(openssl rand -hex 32) -e STAFF_TOKEN=$(openssl rand -hex 32) storeops-agent
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors localhost:8080/health \
+            || (docker logs app; exit 1)
